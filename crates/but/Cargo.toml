@@ -37,6 +37,7 @@ but-askpass.workspace = true
 but-update.workspace = true
 but-installer.workspace = true
 but-path.workspace = true
+but-agent-presence.workspace = true
 but-ctx = { workspace = true, features = ["legacy"] }
 but-project-handle.workspace = true
 but-rebase.workspace = true

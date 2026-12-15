@@ -21,7 +21,7 @@ use crate::state::{Part, ProjectId, ProjectTab, SLOW, Selection};
 use crate::theme::{Hue, Theme};
 use crate::transfer::{Op, Transfer};
 use crate::ui::{
-    Icon, STATUS_BAR_HEIGHT, Tooltip, ago, dot, dp, duration, h_flex, plural, shortcut,
+    Icon, STATUS_BAR_HEIGHT, Tooltip, ago, dot, dp, duration, h_flex, now, plural, shortcut,
     shortcut_here, small_icon,
 };
 
@@ -270,6 +270,10 @@ impl AppView {
             }
         });
 
+        // The agent sessions using `but` here: the selected project's when it has any, else
+        // however many are connected elsewhere.
+        let agent_badge = self.agent_badge(&theme, cx);
+
         let detail_focused = detail.is_focused(window, cx);
         // A linked worktree's changes commit and discard as the main checkout's do.
         let uncommitted = matches!(store.selection, Some(Selection::Uncommitted(..)));
@@ -419,6 +423,7 @@ impl AppView {
                         .on_click(|_, window, cx| window.dispatch_action(Box::new(Fetch), cx)),
                 )
             })
+            .when_some(agent_badge, |el, badge| el.child(badge))
             .child(div().flex_1().min_w_0().truncate().child(state))
             // What's picked first, as the hints line up from the right.
             .children((state_keys.iter()).map(|(keys, label)| hint(keys, label, &theme)))
@@ -442,6 +447,66 @@ impl AppView {
                     .on_click(|_, window, cx| window.dispatch_action(Box::new(CommandPalette), cx)),
             )
             .children((cx.has_global::<Rebuild>()).then(|| self.build_button(cx)))
+    }
+
+    /// The agent sessions connected to the app, as the bar says: the selected project's when it
+    /// has any, else every one's count, with a tooltip naming where each works and when it last
+    /// ran `but`.
+    fn agent_badge(&self, theme: &Theme, cx: &Context<Self>) -> Option<AnyElement> {
+        let store = self.store.read(cx);
+        let connected = &store.agents.connected;
+        if connected.is_empty() {
+            return None;
+        }
+        let selected = (store.selection.as_ref()).map(|select| select.project());
+        let here: Vec<_> = (connected.iter())
+            .filter(|agent| Some(&agent.project) == selected)
+            .collect();
+        let shown: Vec<_> = match here.is_empty() {
+            true => connected.iter().collect(),
+            false => here,
+        };
+        let now_ms = now() as u64 * 1000;
+        let active = (shown.iter()).any(|agent| agent.is_active(now_ms));
+        let describe = |agent: &crate::state::AgentConnection| {
+            format!(
+                "{} in {} · last ran but {}",
+                agent.agent,
+                agent.worktree.display(),
+                ago((agent.seen_at / 1000) as i64),
+            )
+        };
+        let (text, tip) = match shown.as_slice() {
+            [one] => (format!("{} connected", one.agent), describe(one)),
+            many => {
+                let tip = (many.iter())
+                    .map(|agent| describe(agent))
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+                (format!("{} agents connected", many.len()), tip)
+            }
+        };
+        let tone = match active {
+            true => theme.hue(Hue::Safe),
+            false => theme.text_3,
+        };
+        Some(
+            h_flex()
+                .id("agents-connected")
+                .flex_none()
+                .gap(dp(6.))
+                .child(dot(tone))
+                .child(
+                    div()
+                        .text_color(match active {
+                            true => theme.text_1,
+                            false => theme.text_3,
+                        })
+                        .child(text),
+                )
+                .tooltip(Tooltip::text(tip))
+                .into_any_element(),
+        )
     }
 
     /// The bar's left while nothing is under way or picked: what in the selected project

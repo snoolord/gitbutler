@@ -47,6 +47,7 @@ members = [
     # 👉lacks tests, overview in docs, seems hacky. Uses `but-ctx`.
     "crates/but-path", # 📄Provide paths interesting to the application, with global redirects for testing.
     # 👉Lacks tests, and overview, but still useful and simple enough to 'just works'
+    "crates/but-agent-presence", # 📄The handshake between agents using `but` and a running GitButler app.
     "crates/but-serde", # 📄Serde attributes for serialisation and deserialisation of custom datatypes.
     # 👉Lacks tests. Centralized simple utility schema generation modules.
     "crates/but-schemars", # 📄`schemars` json schema generation utilities.
@@ -186,6 +187,7 @@ but-oplog = { path = "crates/but-oplog" }
 but-llm = { path = "crates/but-llm" }
 but-server = { path = "crates/but-server" }
 but-agentlog = { path = "crates/but-agentlog" }
+but-agent-presence = { path = "crates/but-agent-presence" }
 but-transaction = { path = "crates/but-transaction" }
 but-tty = { path = "crates/but-tty" }
 

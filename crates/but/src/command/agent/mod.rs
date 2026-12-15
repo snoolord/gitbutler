@@ -20,9 +20,12 @@ mod cleanup;
 mod files;
 mod plan;
 mod policy;
+mod presence;
 #[cfg(test)]
 mod tests;
 mod uninstall;
+
+pub(crate) use presence::announce_automatically;
 
 pub(crate) use cleanup::retired_policy_syntax_notice;
 
@@ -63,6 +66,24 @@ pub fn handle(
         Some(agent::Subcommands::Uninstall) => {
             uninstall::uninstall(current_dir, out).map(|()| None)
         }
+        Some(agent::Subcommands::Hello {
+            agent,
+            session,
+            tty,
+            pid,
+        }) => presence::hello(
+            current_dir,
+            out,
+            agent.as_deref(),
+            session.as_deref(),
+            tty.as_deref(),
+            pid,
+        )
+        .map(|()| None),
+        Some(agent::Subcommands::Bye { session }) => {
+            presence::bye(current_dir, out, session.as_deref()).map(|()| None)
+        }
+        Some(agent::Subcommands::Status) => presence::status(current_dir, out).map(|()| None),
     }
 }
 

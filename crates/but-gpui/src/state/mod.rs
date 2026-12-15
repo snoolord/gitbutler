@@ -17,6 +17,7 @@ use crate::backend::{
 
 mod account;
 mod activity;
+mod agents;
 mod background;
 mod briefs;
 mod checkout;
@@ -31,6 +32,7 @@ mod terminals;
 mod tiling;
 
 pub use activity::{Activity, QUARTER, SeenCommit};
+pub use agents::AgentConnection;
 use load::{Change, Reload};
 pub use mesh::{MeshBranch, MeshPick, MeshPickKind, MeshState};
 use mutation::Running;
@@ -498,6 +500,8 @@ pub struct Store {
     /// The user's other machines, and what they have of the watched projects. Everything the
     /// mesh does lives in `state/mesh.rs`; see the crate's AGENTS.md for its rules.
     pub mesh: mesh::Mesh,
+    /// The agent sessions using `but` in the open projects: see `state/agents.rs`.
+    pub agents: agents::Agents,
     pub terminals: Terminals,
     /// How each row that has tiles pinned beside its page lays them out. A row missing here
     /// shows its home tile alone.
@@ -672,6 +676,7 @@ impl Store {
             updating: None,
             update_put_off: None,
             mesh: mesh::Mesh::start(cx),
+            agents: agents::Agents::start(cx),
             terminals: Terminals::default(),
             tilings: HashMap::new(),
             dragged_row: None,

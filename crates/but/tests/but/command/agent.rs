@@ -2,6 +2,79 @@ use snapbox::str;
 
 use crate::utils::{CommandExt, Sandbox};
 
+#[test]
+fn agent_hello_status_and_bye_handshake_with_the_app() {
+    let env = Sandbox::empty();
+    env.invoke_git("init");
+    let read = |args: &str| -> serde_json::Value {
+        let output = env
+            .but(args)
+            .allow_json()
+            .assert()
+            .success()
+            .stderr_eq(str![[]])
+            .get_output()
+            .stdout
+            .clone();
+        serde_json::from_slice(&output).unwrap()
+    };
+
+    let hello = read("--json agent hello --agent claude-code --session one");
+    assert_eq!(hello["session"], "one");
+    assert_eq!(hello["agent"], "claude-code");
+    assert_eq!(
+        hello["acknowledged"], false,
+        "no app has the project open yet"
+    );
+
+    // An app that has the project open acknowledges the session.
+    let presence = but_agent_presence::Presence::new(
+        env.app_data_dir().join("com.gitbutler.app/agent-presence"),
+    );
+    let now = but_agent_presence::now_ms();
+    presence
+        .write_beat(&but_agent_presence::AppBeat {
+            pid: std::process::id(),
+            projects: vec![std::fs::canonicalize(env.projects_root()).unwrap()],
+            updated_at: now,
+        })
+        .unwrap();
+    presence
+        .acknowledge("one", std::process::id(), now)
+        .unwrap();
+    let hello = read("--json agent hello --agent claude-code --session one");
+    assert_eq!(hello["acknowledged"], true);
+    assert_eq!(hello["app_pid"], std::process::id());
+
+    let status = read("--json agent status");
+    assert_eq!(status["agents"].as_array().unwrap().len(), 1);
+    assert_eq!(status["agents"][0]["session"], "one");
+    assert_eq!(status["agents"][0]["active"], true);
+    assert_eq!(status["agents"][0]["acknowledged"], true);
+    assert_eq!(status["apps"].as_array().unwrap().len(), 1);
+
+    let bye = read("--json agent bye --session one");
+    assert_eq!(bye["withdrawn"], true);
+    let bye = read("--json agent bye --session one");
+    assert_eq!(bye["withdrawn"], false);
+    let status = read("--json agent status");
+    assert!(status["agents"].as_array().unwrap().is_empty());
+
+    // Any command an agent runs with `but` announces its session on its own.
+    env.but("skill install").as_agent().assert().success();
+    let status = read("--json agent status");
+    let agents = status["agents"].as_array().unwrap();
+    assert_eq!(agents.len(), 1);
+    assert_eq!(agents[0]["agent"], "codex");
+    assert_eq!(
+        agents[0]["project"],
+        std::fs::canonicalize(env.projects_root())
+            .unwrap()
+            .to_string_lossy()
+            .as_ref()
+    );
+}
+
 fn assert_default_policy(policy: &str) {
     assert!(
         policy.contains("<!-- gitbutler-agent-setup:start -->"),

@@ -1154,6 +1154,7 @@ dependencies = [
  "boolean-enums",
  "bstr",
  "but-action",
+ "but-agent-presence",
  "but-agentlog",
  "but-api",
  "but-askpass",
@@ -1267,6 +1268,18 @@ dependencies = [
  "tempfile",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "but-agent-presence"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "but-path",
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -1717,6 +1730,7 @@ dependencies = [
  "block2 0.6.2",
  "bstr",
  "but-action",
+ "but-agent-presence",
  "but-api",
  "but-askpass",
  "but-bitbucket",
