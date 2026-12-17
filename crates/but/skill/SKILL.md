@@ -224,6 +224,44 @@ A wrong resolution is reverted with `but undo`.
 
 `but status` marks uncommitted files with unresolved merge conflicts `{conflicted}`; they are excluded from committable changes and outside `but resolve` mode. Edit the file to the wanted contents with no conflict markers left (or delete it), then `but resolve <path>...` to mark it resolved with that state; it then shows as an ordinary uncommitted change.
 
+## Agent launch playbooks (prefilled tasks)
+
+GitButler UIs (buts, gb-workspace) can prefill a task prompt with the repo, a branch anchor, and workspace snapshot (dirty/conflicted files, upstream behind). Treat the branch anchor as context, not a hard constraint: continue it for related work, create a parallel branch for independent work, or stack above it when the change depends on its code. Use `but` for every VCS write.
+
+### Finish a branch end-to-end
+
+1. Inspect: `but status -fv` and `but diff`; note uncommitted changes, conflicted files/branches, stack placement, and existing PR state.
+2. `but pull`; resolve every uncommitted and committed conflict with the conflict loop below. Never leave markers or drop real work.
+3. Commit/regroup intended changes into coherent commits/branches (see Branch placement in the launch prompt); only touch files/hunks you changed in shared checkouts.
+4. Open/update the PR with `but pr new <branch>` (pushes the branch and ancestors automatically — do not run `but push` first; publish a stack once with `but pr new <top> -t`; use `-F -`/`-m $'Title\n\nBody'` so no editor opens and never put the message file in the repo). Copy any `<pr-created>` line into your final reply.
+5. Merge only when the PR is open, mergeable (not draft, conflicted, or behind), and checks pass: `gh pr merge <number> --squash --delete-branch` (or forge equivalent), then `but pull`; delete merged local branches only when clean. Never force-push. If any condition is not met, leave the branch clean and report exactly what remains.
+6. Finish with `but status` and report branches, stack placement, commits, PR URL/number, checks, cleanup, and blockers.
+
+### PR edge cases
+
+- Missing forge auth: stop and tell the user to run `but config forge auth` in a terminal; it refuses non-interactive runs.
+- PR already exists: `but pr new` updates it; use `but pr set-draft|set-ready|auto-merge <selector>` as needed. Closed/merged PR: report state; only reopen/recreate when asked.
+- Stacked PRs: use `but pr new <top> -t`; only `but pr` sets bases/stack metadata — never `gh pr create`.
+- Remote branch moved: `but branch update <branch>` then `but pull`; resolve conflicts; never force-push over others' commits.
+- Failing checks: inspect logs, fix root cause (never bypass hooks/checks), push via `but pr new`. Pending checks: report as pending; never claim green. PR behind target: `but pull` and resolve before merging.
+- Repo target missing ("No target branch is configured"): `but config target origin/main` (use the real default branch); never `git branch --set-upstream-to` your own branch.
+
+### Conflict resolution edge cases
+
+- Uncommitted conflicted files (shown `{conflicted}` in `but status`) come first: edit to intended content with no markers (or delete), then `but resolve <path>...`; `but resolve apply` refuses while one remains.
+- Committed conflicts: `but resolve conflicts <branch>` -> `but resolve apply <path>:<N>` (combined content via stdin/`--file`, or `--ours`/`--theirs` only when one side is genuinely correct) -> repeat until none, oldest commit first, one branch at a time. Address by branch name; commit IDs rewrite on every `apply` but branch names are stable.
+- Never use `git add/commit/checkout --ours/--theirs` or `but amend` on conflicted commits during resolution. A wrong resolution is reverted with `but undo` (commit unrelated edits first).
+- Use edit mode (`but resolve <commit-id>`, edit files, `but resolve finish`) only when you must run build/tests against the resolution or resolve a conflicted submodule; it requires `gitbutler/workspace` and refuses while a single branch is checked out. `but resolve cancel --force` aborts it.
+- Worktree conflicts: use the `resolve conflicts`/`apply` loop by branch name; `but resolve <commit-id>` cannot check out a conflicted worktree branch.
+- After resolving, run relevant build/tests/formatters; fix anything the resolution broke. Never drop real work just to clear markers.
+
+### Cleanup edge cases
+
+- Empty branch deletion is safe only when it has no commits and no assigned changes; never delete unmerged branches or a branch with uncommitted work.
+- `but worktree remove <name>` refuses while dirty; `-f` discards uncommitted changes — use only when explicitly authorized. Remove merged/clean worktrees, then delete their empty/merged branches if appropriate.
+- Shared checkout: never `but discard @` or bare-commit; discard/amend only your own IDs. Leave other agents' uncommitted work alone.
+- Target/workspace cleanup (b2v/rex/herdr): close/dismiss only stale targets with no live agent/session and never the current workspace; plan and report skipped targets with reasons.
+
 ## Git-to-But Map
 
 | git | but |
