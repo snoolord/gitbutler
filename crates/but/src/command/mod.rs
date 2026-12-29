@@ -18,6 +18,7 @@ pub mod onboarding;
 pub mod open;
 pub mod push;
 pub mod skill;
+pub mod tidy;
 #[cfg(feature = "nightly")]
 pub mod ui;
 pub mod update;

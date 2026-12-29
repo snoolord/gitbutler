@@ -95,6 +95,7 @@ impl Subcommands {
                 Some(worktree::Subcommands::New { .. }) => WorktreeNew,
                 Some(worktree::Subcommands::Recycle) => WorktreeRecycle,
             },
+            Subcommands::Tidy(..) => Tidy,
             Subcommands::Unapply { .. } => BranchUnapply,
             Subcommands::Apply { .. } => BranchApply,
             Subcommands::Switch(..) => Switch,
@@ -172,6 +173,9 @@ impl Subcommands {
             Subcommands::Agent(agent::Platform { cmd }) => match cmd {
                 None | Some(agent::Subcommands::Setup { .. }) => AgentSetup,
                 Some(agent::Subcommands::Uninstall) => AgentUninstall,
+                Some(agent::Subcommands::Hello { .. }) => AgentHello,
+                Some(agent::Subcommands::Bye { .. }) => AgentBye,
+                Some(agent::Subcommands::Status) => AgentStatus,
             },
             Subcommands::Edit { .. } => Edit,
             Subcommands::Clean { .. } => Clean,

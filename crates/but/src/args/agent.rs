@@ -58,4 +58,73 @@ pub enum Subcommands {
     /// ```
     #[cfg_attr(feature = "raw-clap-docs", clap(verbatim_doc_comment))]
     Uninstall,
+    /// Announce this agent session so a running GitButler app shows it as connected.
+    ///
+    /// `but` announces the session on its own whenever a coding agent runs it. Run `hello`
+    /// from a session hook that starts before the agent runs any `but` command, passing
+    /// `--tty` and `--pid` when the hook runs outside the agent's terminal. Announcing the
+    /// same session again refreshes it and keeps when it started.
+    ///
+    /// ## Examples
+    ///
+    /// Announce the agent detecting this command:
+    ///
+    /// ```text
+    /// but agent hello
+    /// ```
+    ///
+    /// Announce a session a multiplexer hook knows about:
+    ///
+    /// ```text
+    /// but agent hello --tty /dev/ttys004 --pid 4821
+    /// ```
+    #[cfg_attr(feature = "raw-clap-docs", clap(verbatim_doc_comment))]
+    Hello {
+        /// The harness, like `claude-code`. Detected from the environment when omitted.
+        #[clap(long)]
+        agent: Option<String>,
+        /// A stable id for the session. Defaults to the harness and the terminal, as `but`
+        /// announces it on its own.
+        #[clap(long)]
+        session: Option<String>,
+        /// The terminal the session runs in, like `/dev/ttys004`.
+        #[clap(long)]
+        tty: Option<String>,
+        /// The agent's process id, so the connection ends when it exits.
+        #[clap(long)]
+        pid: Option<u32>,
+    },
+    /// Withdraw this agent session's connection from the GitButler app.
+    ///
+    /// ## Examples
+    ///
+    /// Withdraw the session detecting this command:
+    ///
+    /// ```text
+    /// but agent bye
+    /// ```
+    ///
+    /// Withdraw a session by the id `but agent hello` printed:
+    ///
+    /// ```text
+    /// but agent bye --session claude-code@/dev/ttys004
+    /// ```
+    #[cfg_attr(feature = "raw-clap-docs", clap(verbatim_doc_comment))]
+    Bye {
+        /// The session id to withdraw. Defaults to the one this process would announce.
+        #[clap(long)]
+        session: Option<String>,
+    },
+    /// List the agent sessions connected to GitButler, and whether the app has acknowledged
+    /// them.
+    ///
+    /// ## Examples
+    ///
+    /// List connected agent sessions:
+    ///
+    /// ```text
+    /// but agent status
+    /// ```
+    #[cfg_attr(feature = "raw-clap-docs", clap(verbatim_doc_comment))]
+    Status,
 }

@@ -331,6 +331,18 @@ pub async fn handle_args(args: impl Iterator<Item = OsString>) -> Result<()> {
     }
     let app_settings = app_settings()?.clone();
 
+    // Every `but` an agent runs says which session is working here, so a running app can
+    // show it as connected. The `but agent` commands announce or withdraw explicitly instead.
+    if let Some(agent) = utils::detect_agent::detect() {
+        let handled_explicitly = matches!(
+            &args.cmd,
+            Some(Subcommands::Agent(platform)) if platform.cmd.is_some()
+        );
+        if !handled_explicitly {
+            command::agent::announce_automatically(&args.current_dir, agent);
+        }
+    }
+
     let result = match args.cmd.take() {
         None => {
             // No arguments means run the default alias
@@ -853,7 +865,7 @@ async fn dispatch_subcommand(
             },
             out,
         ),
-        Subcommands::_Comment(..) | Subcommands::Worktree(..) => {
+        Subcommands::_Comment(..) | Subcommands::Worktree(..) | Subcommands::Tidy(..) => {
             setup::init_ctx(&args, InitCtxOptions::default(), out)
         }
         Subcommands::Commit(..) | Subcommands::Status { .. } | Subcommands::Diff(..) => {
@@ -1037,6 +1049,10 @@ async fn dispatch_subcommand(
                     out.print_cli_output(outcome)?;
                 }
             }
+            None
+        }
+        Subcommands::Tidy(tidy_args) => {
+            command::tidy::run(&mut ctx, &args.current_dir, tidy_args, out)?;
             None
         }
         Subcommands::Branch(branch::Platform { cmd }) => match cmd {
