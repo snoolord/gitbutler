@@ -95,6 +95,7 @@ impl Subcommands {
                 Some(worktree::Subcommands::New { .. }) => WorktreeNew,
                 Some(worktree::Subcommands::Recycle) => WorktreeRecycle,
             },
+            Subcommands::Tidy(..) => Tidy,
             Subcommands::Unapply { .. } => BranchUnapply,
             Subcommands::Apply { .. } => BranchApply,
             Subcommands::Switch(..) => Switch,

@@ -108,6 +108,7 @@ pub(crate) fn grouped_subcommands(cmd: &clap::Command) -> IndexMap<Group, Vec<&c
 
                 SubcommandDiscriminant::Commit => Group::BranchingAndCommitting,
                 SubcommandDiscriminant::Branch => Group::BranchingAndCommitting,
+                SubcommandDiscriminant::Tidy => Group::BranchingAndCommitting,
                 SubcommandDiscriminant::Worktree => Group::BranchingAndCommitting,
                 SubcommandDiscriminant::Discard => Group::BranchingAndCommitting,
                 SubcommandDiscriminant::Unapply => Group::BranchingAndCommitting,

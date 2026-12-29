@@ -323,6 +323,8 @@ pub enum Subcommands {
 
     Worktree(worktree::Platform),
 
+    Tidy(tidy::Platform),
+
     /// Merge a branch directly onto the target branch, bypassing review.
     ///
     /// Merges the branch onto the configured target (for example `origin/master`) without going
@@ -1078,6 +1080,7 @@ pub mod push;
 pub mod resolve;
 
 pub mod branch;
+pub mod tidy;
 pub mod worktree;
 
 /// A group of lanes that `but pull` rebases onto the target.

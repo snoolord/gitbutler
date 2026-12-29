@@ -47,6 +47,7 @@ pub enum CommandName {
     WorktreeRemove,
     WorktreeNew,
     WorktreeRecycle,
+    Tidy,
     Switch,
     Config,
     ForgeAuth,

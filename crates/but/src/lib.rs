@@ -865,7 +865,7 @@ async fn dispatch_subcommand(
             },
             out,
         ),
-        Subcommands::_Comment(..) | Subcommands::Worktree(..) => {
+        Subcommands::_Comment(..) | Subcommands::Worktree(..) | Subcommands::Tidy(..) => {
             setup::init_ctx(&args, InitCtxOptions::default(), out)
         }
         Subcommands::Commit(..) | Subcommands::Status { .. } | Subcommands::Diff(..) => {
@@ -1049,6 +1049,10 @@ async fn dispatch_subcommand(
                     out.print_cli_output(outcome)?;
                 }
             }
+            None
+        }
+        Subcommands::Tidy(tidy_args) => {
+            command::tidy::run(&mut ctx, &args.current_dir, tidy_args, out)?;
             None
         }
         Subcommands::Branch(branch::Platform { cmd }) => match cmd {
